@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  phone        String   @unique
+  primaryColor String   @default("#3ecf8e")
+  logoUrl      String?
+  createdAt    DateTime @default(now())
+  
+  products     Product[]
+  orders       Order[]
+  customers    Customer[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  price       Float
+  imageUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  tenantId  String
+  phone     String
+  name      String?
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  orders    Order[]
+
+  @@unique([tenantId, phone])
+}
+
+model Order {
+  id           String   @id @default(uuid())
+  tenantId     String
+  customerId   String
+  status       String   @default("PENDING") // PENDING, PREPARING, DELIVERING, DONE, CANCELLED
+  totalAmount  Float
+  items        Json     // Salvando os itens escolhidos pelo chat
+  deliveryFee  Float    @default(0)
+  createdAt    DateTime @default(now())
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  customer     Customer @relation(fields: [customerId], references: [id])
+}
